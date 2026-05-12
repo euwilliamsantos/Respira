@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Respira — Painel Admin</title>
+  <link rel="stylesheet" href="assets/css/global.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/pages.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-layout">
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo"><div class="logo-icon">R</div><div class="logo-text"><span>Respira</span></div></div>
+      </div>
+      <nav class="sidebar-nav">
+        <span class="nav-section-label">Administração</span>
+        <div class="nav-item active" data-section="dashboard"><span class="nav-icon">📊</span>Dashboard</div>
+        <div class="nav-item" data-section="users"><span class="nav-icon">👥</span>Usuários</div>
+        <div class="nav-item" data-section="create"><span class="nav-icon">➕</span>Cadastrar Usuário</div>
+        <div class="nav-item" data-section="logs"><span class="nav-icon">📋</span>Logs do Sistema</div>
+        <span class="nav-section-label">Minha Conta</span>
+        <a href="dashboard.html" class="nav-item"><span class="nav-icon">💰</span>Meu Dashboard</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="avatar" id="sidebarUserAvatar">A</div>
+          <div class="sidebar-user-info"><div class="sidebar-user-name" id="sidebarUserName">Admin</div><div class="sidebar-user-email" id="sidebarUserEmail">admin@respira.com</div></div>
+        </div>
+        <a href="#" id="logoutBtn" class="nav-item" style="margin-top:var(--space-2);color:var(--color-danger)"><span class="nav-icon">🚪</span>Sair</a>
+      </div>
+    </aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <main class="main-content">
+      <header class="navbar">
+        <div class="navbar-left"><button class="menu-toggle" id="menuToggle">☰</button><h1 class="navbar-title">Painel Administrativo</h1></div>
+        <div class="navbar-right"><button class="navbar-btn" id="themeToggle" data-tooltip="Tema">🌙</button></div>
+      </header>
+
+      <!-- ======== DASHBOARD ======== -->
+      <div class="admin-section" id="admin-dashboard">
+        <div class="page-content">
+          <div class="page-header"><div class="page-header-left"><h2 class="page-title">Visão Geral da Plataforma</h2><p class="page-subtitle">Métricas globais e atividade recente</p></div></div>
+          <div class="stats-grid stagger">
+            <div class="stat-card"><div class="stat-icon" style="background:var(--color-info-light);color:var(--color-info)">👥</div><div class="stat-label">Total Usuários</div><div class="stat-value" id="adminTotalUsers">0</div></div>
+            <div class="stat-card"><div class="stat-icon" style="background:var(--color-primary-light);color:var(--color-primary)">🟢</div><div class="stat-label">Ativos</div><div class="stat-value" id="adminActiveUsers">0</div></div>
+            <div class="stat-card"><div class="stat-icon" style="background:var(--color-danger-light);color:var(--color-danger)">🔴</div><div class="stat-label">Bloqueados</div><div class="stat-value" id="adminBlockedUsers">0</div></div>
+            <div class="stat-card"><div class="stat-icon" style="background:var(--color-warning-light);color:#b45309">📊</div><div class="stat-label">Movimentações</div><div class="stat-value" id="adminTotalTransactions">0</div></div>
+          </div>
+          <div class="stats-grid stagger" style="grid-template-columns:repeat(3,1fr)">
+            <div class="stat-card"><div class="stat-icon" style="background:var(--color-primary-light);color:var(--color-primary)">💰</div><div class="stat-label">Volume Total</div><div class="stat-value" id="adminTotalVolume">R$ 0</div></div>
+            <div class="stat-card"><div class="stat-icon" style="background:var(--color-primary-light);color:var(--color-primary)">📈</div><div class="stat-label">Total Receitas</div><div class="stat-value" id="adminTotalIncome">R$ 0</div></div>
+            <div class="stat-card"><div class="stat-icon" style="background:var(--color-danger-light);color:var(--color-danger)">📉</div><div class="stat-label">Total Despesas</div><div class="stat-value" id="adminTotalExpense">R$ 0</div></div>
+          </div>
+          <div class="two-col-grid">
+            <div class="chart-card"><div class="chart-card-header"><h3 class="chart-card-title">Volume da Plataforma</h3></div><div class="chart-container"><canvas id="adminChart"></canvas></div></div>
+            <div class="card-premium"><div class="section-header"><h3 class="section-title">Atividade Recente</h3></div><div class="transaction-list" id="recentLogs"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======== USERS ======== -->
+      <div class="admin-section" id="admin-users" style="display:none">
+        <div class="page-content">
+          <div class="page-header"><div class="page-header-left"><h2 class="page-title">Usuários Cadastrados</h2><p class="page-subtitle" id="userCount">0 usuário(s)</p></div></div>
+          <div class="filter-bar">
+            <div class="search-box" style="flex:1"><span class="search-icon">🔍</span><input type="text" id="userSearch" class="form-input" placeholder="Buscar por nome ou e-mail..."></div>
+            <select id="userStatusFilter" class="form-select"><option value="all">Todos status</option><option value="active">Ativos</option><option value="blocked">Bloqueados</option></select>
+            <select id="userSortFilter" class="form-select"><option value="newest">Mais recente</option><option value="oldest">Mais antigo</option><option value="name">Nome A-Z</option><option value="activity">Último acesso</option></select>
+          </div>
+          <div id="adminUsersList" style="display:flex;flex-direction:column;gap:var(--space-3)"></div>
+          <div id="pagination"></div>
+        </div>
+      </div>
+
+      <!-- ======== CREATE USER ======== -->
+      <div class="admin-section" id="admin-create" style="display:none">
+        <div class="page-content">
+          <div class="page-header"><div class="page-header-left"><h2 class="page-title">Cadastrar Novo Usuário</h2><p class="page-subtitle">Crie uma conta manualmente</p></div></div>
+          <div class="card-premium" style="max-width:520px">
+            <form id="adminCreateUserForm" autocomplete="off">
+              <div style="display:flex;flex-direction:column;gap:var(--space-5)">
+                <div class="form-group"><label class="form-label">Nome completo</label><input type="text" id="adminNewName" class="form-input" placeholder="Nome do usuário" required></div>
+                <div class="form-group"><label class="form-label">E-mail</label><input type="email" id="adminNewEmail" class="form-input" placeholder="email@exemplo.com" required></div>
+                <div class="form-group"><label class="form-label">Senha</label><input type="password" id="adminNewPassword" class="form-input" placeholder="Mínimo 4 caracteres" required></div>
+                <button type="submit" class="btn btn-primary btn-lg btn-full">Criar Usuário</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======== LOGS ======== -->
+      <div class="admin-section" id="admin-logs" style="display:none">
+        <div class="page-content">
+          <div class="page-header"><div class="page-header-left"><h2 class="page-title">Logs do Sistema</h2><p class="page-subtitle">Registro de atividades da plataforma</p></div></div>
+          <div id="fullLogs"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Edit User Modal -->
+  <div class="modal-overlay" id="editUserModal">
+    <div class="modal">
+      <div class="modal-header"><h3>Editar Usuário</h3><button class="modal-close" onclick="UI.closeModal('editUserModal')">&times;</button></div>
+      <div class="modal-body">
+        <div style="display:flex;flex-direction:column;gap:var(--space-4)">
+          <div class="form-group"><label class="form-label">Nome</label><input type="text" id="editUserName" class="form-input" required></div>
+          <div class="form-group"><label class="form-label">E-mail</label><input type="email" id="editUserEmail" class="form-input" required></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" onclick="UI.closeModal('editUserModal')">Cancelar</button><button class="btn btn-primary" onclick="AdminPage.saveEditUser()">Salvar</button></div>
+    </div>
+  </div>
+
+  <!-- User Detail Modal -->
+  <div class="modal-overlay" id="userDetailModal">
+    <div class="modal" style="max-width:640px">
+      <div class="modal-header"><h3>Detalhes do Usuário</h3><button class="modal-close" onclick="UI.closeModal('userDetailModal')">&times;</button></div>
+      <div class="modal-body" id="userDetailContent"></div>
+    </div>
+  </div>
+
+  <script src="scripts/utils/formatters.js"></script>
+  <script src="scripts/core/database.js"></script>
+  <script src="scripts/core/auth.js"></script>
+  <script src="scripts/services/finance.js"></script>
+  <script src="scripts/services/adminService.js"></script>
+  <script src="scripts/components/ui.js"></script>
+  <script src="scripts/components/charts.js"></script>
+  <script src="scripts/pages/admin.js"></script>
+</body>
+</html>

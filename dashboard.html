@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Respira — Dashboard</title>
+  <link rel="stylesheet" href="assets/css/global.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/pages.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-layout">
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo"><div class="logo-icon">R</div><div class="logo-text"><span>Respira</span></div></div>
+      </div>
+      <nav class="sidebar-nav">
+        <span class="nav-section-label">Menu</span>
+        <div class="nav-item active" data-section="overview"><span class="nav-icon">📊</span>Visão Geral</div>
+        <div class="nav-item" data-section="income"><span class="nav-icon">💰</span>Receitas</div>
+        <div class="nav-item" data-section="expenses"><span class="nav-icon">💸</span>Despesas</div>
+        <div class="nav-item" data-section="goals"><span class="nav-icon">🎯</span>Metas</div>
+        <span class="nav-section-label">Planejamento</span>
+        <div class="nav-item" data-section="budget"><span class="nav-icon">📋</span>Orçamento</div>
+        <div class="nav-item" data-section="history"><span class="nav-icon">📈</span>Histórico</div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="avatar" id="sidebarUserAvatar">U</div>
+          <div class="sidebar-user-info"><div class="sidebar-user-name" id="sidebarUserName">Usuário</div><div class="sidebar-user-email" id="sidebarUserEmail">email</div></div>
+        </div>
+        <a href="#" id="logoutBtn" class="nav-item" style="margin-top:var(--space-2);color:var(--color-danger)"><span class="nav-icon">🚪</span>Sair</a>
+      </div>
+    </aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <main class="main-content">
+      <header class="navbar">
+        <div class="navbar-left"><button class="menu-toggle" id="menuToggle">☰</button><h1 class="navbar-title" id="navbarTitle">Visão Geral</h1></div>
+        <div class="navbar-right">
+          <button class="navbar-btn" id="themeToggle" data-tooltip="Tema">🌙</button>
+          <button class="navbar-btn" onclick="DashboardPage.exportPDF()" data-tooltip="PDF">📄</button>
+        </div>
+      </header>
+
+      <!-- ======== OVERVIEW ======== -->
+      <div class="page-section" id="section-overview">
+        <div class="page-content">
+          <div class="page-header"><div class="page-header-left"><h2 class="page-title">Visão Geral</h2><p class="page-subtitle" id="currentMonthLabel"></p></div></div>
+          <div id="alertsContainer"></div>
+          <div class="stats-grid stagger">
+            <div class="stat-card"><div class="stat-icon" style="background:var(--color-primary-light);color:var(--color-primary)">💎</div><div class="stat-label">Saldo</div><div class="stat-value" id="statBalance">R$ 0,00</div></div>
+            <div class="stat-card"><div class="stat-icon" style="background:var(--color-primary-light);color:var(--color-primary)">📈</div><div class="stat-label">Receitas</div><div class="stat-value" id="statIncome">R$ 0,00</div></div>
+            <div class="stat-card"><div class="stat-icon" style="background:var(--color-danger-light);color:var(--color-danger)">📉</div><div class="stat-label">Despesas</div><div class="stat-value" id="statExpense">R$ 0,00</div></div>
+            <div class="stat-card"><div class="stat-icon" style="background:var(--color-info-light);color:var(--color-info)">🏦</div><div class="stat-label">Economia</div><div class="stat-value" id="statSavings">0%</div></div>
+          </div>
+          <div class="charts-grid">
+            <div class="chart-card"><div class="chart-card-header"><h3 class="chart-card-title">Evolução Financeira</h3></div><div class="chart-container"><canvas id="evolutionChart"></canvas></div></div>
+            <div class="chart-card"><div class="chart-card-header"><h3 class="chart-card-title">Gastos por Categoria</h3></div><div class="chart-container"><canvas id="categoryChart"></canvas><div id="categoryChartEmpty" class="empty-state" style="display:none;padding:var(--space-6)"><div class="empty-icon">🍩</div><div class="empty-text">Sem dados</div></div></div></div>
+          </div>
+          <div class="two-col-grid">
+            <div class="card-premium"><div class="section-header"><h3 class="section-title">Últimas Movimentações</h3></div><div class="transaction-list" id="recentTransactions"></div></div>
+            <div><div class="section-header"><h3 class="section-title">Metas</h3></div><div id="goalsPreview"></div><div id="insightsContainer" style="margin-top:var(--space-6)"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======== INCOME ======== -->
+      <div class="page-section" id="section-income" style="display:none">
+        <div class="page-content">
+          <div class="page-header"><div class="page-header-left"><h2 class="page-title">Receitas</h2><p class="page-subtitle">Gerencie suas fontes de renda</p></div><div class="page-header-actions"><button class="btn btn-primary" onclick="DashboardPage.openTransactionModal('income')">+ Nova Receita</button></div></div>
+          <div class="filter-bar"><div class="search-box" style="flex:1"><span class="search-icon">🔍</span><input type="text" id="incomeSearch" class="form-input" placeholder="Buscar..."></div><select id="incomeCatFilter" class="form-select"><option value="all">Todas categorias</option></select></div>
+          <div class="card"><div class="transaction-list" id="incomeList"></div></div>
+          <div id="incomePagination"></div>
+        </div>
+      </div>
+
+      <!-- ======== EXPENSES ======== -->
+      <div class="page-section" id="section-expenses" style="display:none">
+        <div class="page-content">
+          <div class="page-header"><div class="page-header-left"><h2 class="page-title">Despesas</h2><p class="page-subtitle">Controle seus gastos</p></div><div class="page-header-actions"><button class="btn btn-primary" onclick="DashboardPage.openTransactionModal('expense')">+ Nova Despesa</button></div></div>
+          <div class="filter-bar"><div class="search-box" style="flex:1"><span class="search-icon">🔍</span><input type="text" id="expenseSearch" class="form-input" placeholder="Buscar..."></div><select id="expenseCatFilter" class="form-select"><option value="all">Todas categorias</option></select></div>
+          <div class="card"><div class="transaction-list" id="expenseList"></div></div>
+          <div id="expensePagination"></div>
+        </div>
+      </div>
+
+      <!-- ======== GOALS ======== -->
+      <div class="page-section" id="section-goals" style="display:none">
+        <div class="page-content">
+          <div class="page-header"><div class="page-header-left"><h2 class="page-title">Metas Financeiras</h2><p class="page-subtitle">Acompanhe seus objetivos</p></div><div class="page-header-actions"><button class="btn btn-primary" onclick="DashboardPage.openGoalModal()">+ Nova Meta</button></div></div>
+          <div id="goalsList"></div>
+        </div>
+      </div>
+
+      <!-- ======== BUDGET / PLANNING ======== -->
+      <div class="page-section" id="section-budget" style="display:none">
+        <div class="page-content">
+          <div class="page-header"><div class="page-header-left"><h2 class="page-title">Planejamento Mensal</h2><p class="page-subtitle">Orçamento, metas e controle do mês</p></div></div>
+          <div class="two-col-grid">
+            <div class="budget-card">
+              <h3 class="section-title" style="margin-bottom:var(--space-5)">Configurar</h3>
+              <div style="display:flex;flex-direction:column;gap:var(--space-4)">
+                <div class="form-group"><label class="form-label">Limite mensal (R$)</label><input type="number" id="budgetInput" class="form-input" placeholder="Ex: 3000" min="0" step="100"></div>
+                <div class="form-group"><label class="form-label">Meta do mês</label><input type="text" id="planGoalText" class="form-input" placeholder="Ex: Economizar 20% da renda"></div>
+                <div class="form-group"><label class="form-label">Despesas planejadas (R$)</label><input type="number" id="planExpenses" class="form-input" placeholder="Valor estimado de gastos" min="0" step="50"></div>
+                <button class="btn btn-primary" onclick="DashboardPage.saveBudget()">Salvar Planejamento</button>
+              </div>
+            </div>
+            <div class="budget-card"><h3 class="section-title" style="margin-bottom:var(--space-5)">Progresso do Mês</h3><div id="budgetDisplay"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======== HISTORY ======== -->
+      <div class="page-section" id="section-history" style="display:none">
+        <div class="page-content">
+          <div class="page-header"><div class="page-header-left"><h2 class="page-title">Histórico Financeiro</h2><p class="page-subtitle">Evolução mensal</p></div></div>
+          <div class="card"><div class="transaction-list" id="historyList"></div></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODALS -->
+  <div class="modal-overlay" id="transactionModal">
+    <div class="modal">
+      <div class="modal-header"><h3 id="transactionModalTitle">Nova Movimentação</h3><button class="modal-close" onclick="UI.closeModal('transactionModal')">&times;</button></div>
+      <div class="modal-body">
+        <form id="transactionForm" onsubmit="event.preventDefault();DashboardPage.saveTransaction()">
+          <input type="hidden" id="transactionType" value="income">
+          <div style="display:flex;flex-direction:column;gap:var(--space-4)">
+            <div class="form-group"><label class="form-label">Valor (R$)</label><input type="number" id="transactionAmount" class="form-input" placeholder="0,00" step="0.01" min="0.01" required></div>
+            <div class="form-group"><label class="form-label">Categoria</label><select id="transactionCategory" class="form-select"></select></div>
+            <div class="form-group"><label class="form-label">Data</label><input type="date" id="transactionDate" class="form-input" required></div>
+            <div class="form-group"><label class="form-label">Descrição</label><input type="text" id="transactionDescription" class="form-input" placeholder="Descrição opcional"></div>
+            <div class="form-group" style="flex-direction:row;align-items:center;gap:var(--space-2)"><input type="checkbox" id="transactionRecurrent"><label for="transactionRecurrent" class="form-label" style="margin:0">Recorrente</label></div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" onclick="UI.closeModal('transactionModal')">Cancelar</button><button class="btn btn-primary" onclick="DashboardPage.saveTransaction()">Salvar</button></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="goalModal">
+    <div class="modal">
+      <div class="modal-header"><h3 id="goalModalTitle">Nova Meta</h3><button class="modal-close" onclick="UI.closeModal('goalModal')">&times;</button></div>
+      <div class="modal-body">
+        <form id="goalForm" onsubmit="event.preventDefault();DashboardPage.saveGoal()">
+          <div style="display:flex;flex-direction:column;gap:var(--space-4)">
+            <div class="form-group"><label class="form-label">Nome</label><input type="text" id="goalTitle" class="form-input" placeholder="Ex: Viagem Europa" required></div>
+            <div class="form-row"><div class="form-group"><label class="form-label">Valor Alvo (R$)</label><input type="number" id="goalTarget" class="form-input" placeholder="10000" min="1" step="0.01" required></div><div class="form-group"><label class="form-label">Valor Atual (R$)</label><input type="number" id="goalCurrent" class="form-input" placeholder="0" min="0" step="0.01"></div></div>
+            <div class="form-group"><label class="form-label">Prazo</label><input type="date" id="goalDeadline" class="form-input"></div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" onclick="UI.closeModal('goalModal')">Cancelar</button><button class="btn btn-primary" onclick="DashboardPage.saveGoal()">Salvar</button></div>
+    </div>
+  </div>
+
+  <script src="scripts/utils/formatters.js"></script>
+  <script src="scripts/core/database.js"></script>
+  <script src="scripts/core/auth.js"></script>
+  <script src="scripts/services/finance.js"></script>
+  <script src="scripts/services/pdfService.js"></script>
+  <script src="scripts/components/ui.js"></script>
+  <script src="scripts/components/charts.js"></script>
+  <script src="scripts/pages/dashboard.js"></script>
+  <script>
+    document.getElementById('currentMonthLabel').textContent = Formatters.currentMonthYear();
+    setTimeout(() => {
+      const incF = document.getElementById('incomeCatFilter');
+      const expF = document.getElementById('expenseCatFilter');
+      if (incF) Finance.getCategories('income').forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = c.icon + ' ' + c.name; incF.appendChild(o); });
+      if (expF) Finance.getCategories('expense').forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = c.icon + ' ' + c.name; expF.appendChild(o); });
+    }, 100);
+  </script>
+</body>
+</html>
